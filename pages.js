@@ -113,9 +113,11 @@ function catalogPage(account, planner, draft = null, message = "", error = false
         </form></details></div></article>`;
     }).join("")}</section>`;
   }).join("");
-  return layout("Каталог блюд", "/catalog", pageHeading("Каталог блюд", "Добавляйте блюда и указывайте, какие продукты для них нужны.") +
+  const examples = `<form action="/catalog/examples" method="post">
+    <button class="outline" type="submit">Добавить примеры</button></form>`;
+  return layout("Каталог блюд", "/catalog", pageHeading("Каталог блюд", "Добавляйте блюда и указывайте, какие продукты для них нужны.", examples) +
     notice(message, error) + `<div class="catalog-layout">${dishForm(draft)}<div class="catalog-list">
-      ${groups || '<div class="card empty"><h2>Каталог пока пуст</h2><p>Добавьте первое блюдо с помощью формы.</p></div>'}
+      ${groups || '<div class="card empty"><h2>Начните с готовых блюд</h2><p>Нажмите «Добавить примеры», чтобы загрузить девять блюд с ингредиентами для завтрака, обеда и ужина. Своё блюдо можно добавить через форму.</p></div>'}
     </div></div>`, account, error ? 400 : 200);
 }
 

@@ -24,8 +24,13 @@ async function readFields(request) {
   }
 }
 
-const protectedPaths = new Set(["/catalog", "/catalog/save", "/catalog/delete", "/menu", "/menu/save", "/menu/random", "/purchases", "/account", "/logout"]);
-const catalogMessages = { saved: "Блюдо сохранено.", deleted: "Блюдо удалено. Меню и список покупок обновлены." };
+const protectedPaths = new Set(["/catalog", "/catalog/save", "/catalog/delete", "/catalog/examples", "/menu", "/menu/save", "/menu/random", "/purchases", "/account", "/logout"]);
+const catalogMessages = {
+  saved: "Блюдо сохранено.",
+  deleted: "Блюдо удалено. Меню и список покупок обновлены.",
+  examples: "Примеры добавлены. Теперь можно заполнить меню недели.",
+  "no-examples": "Примеры уже есть в каталоге или достигнут предел в 200 блюд.",
+};
 
 async function readPage(path, url, db, account) {
   if (path === "/") return homePage(account);
@@ -65,6 +70,10 @@ async function handlePost(request, path, url, env) {
   if (path === "/catalog/delete") {
     await db.prepare("DELETE FROM dishes WHERE account_id = ? AND id = ?").bind(id, fields.get("id") ?? "").run();
     return redirect("/catalog?status=deleted");
+  }
+  if (path === "/catalog/examples") {
+    const added = await addExampleDishes(db, id);
+    return redirect("/catalog?status=" + (added ? "examples" : "no-examples"));
   }
   if (path === "/menu/save") {
     const error = await setMeal(db, id, fields);

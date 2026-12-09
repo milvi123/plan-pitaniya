@@ -2,6 +2,17 @@ const meals = { breakfast: "Завтрак", lunch: "Обед", dinner: "Ужи�
 const days = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
 const mealKeys = Object.keys(meals);
 const dishLimit = 200;
+const exampleDishes = [
+  ["oats", "Овсянка с яблоком", "breakfast", ["овсяные хлопья", "молоко", "яблоко", "корица"]],
+  ["omelette", "Омлет с помидорами", "breakfast", ["яйца", "помидоры", "молоко", "сыр"]],
+  ["syrniki", "Сырники со сметаной", "breakfast", ["творог", "яйца", "мука", "сметана"]],
+  ["soup", "Чечевичный суп", "lunch", ["чечевица", "морковь", "лук", "помидоры"]],
+  ["chicken", "Курица с рисом", "lunch", ["куриное филе", "рис", "морковь", "лук"]],
+  ["buckwheat", "Гречка с грибами", "lunch", ["гречка", "шампиньоны", "лук", "морковь"]],
+  ["pasta", "Паста с томатами", "dinner", ["макароны", "помидоры", "чеснок", "сыр"]],
+  ["salad", "Салат с нутом", "dinner", ["нут", "огурцы", "помидоры", "оливковое масло"]],
+  ["fish", "Запечённая рыба с картофелем", "dinner", ["рыбное филе", "картофель", "лимон", "укроп"]],
+];
 const ingredientKey = value => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("ru");
 const assignmentSql = "INSERT INTO menu (account_id, day, meal, dish_id) VALUES (?, ?, ?, ?) " +
   "ON CONFLICT(account_id, day, meal) DO UPDATE SET dish_id = excluded.dish_id";
@@ -52,6 +63,21 @@ async function saveDish(db, id, fields) {
     "WHERE (SELECT COUNT(*) FROM dishes WHERE account_id = ?) < ?",
   ).bind(crypto.randomUUID(), id, name, meal, value, id, dishLimit).run();
   return result.meta.changes ? {} : { error: "В каталоге может быть до 200 блюд.", draft: { name, meal, ingredients: input } };
+}
+
+async function addExampleDishes(db, accountId) {
+  const { dishes } = await readPlanner(db, accountId);
+  const existing = new Set(dishes.map(dish => dish.meal + ":" + ingredientKey(dish.name)));
+  const candidates = exampleDishes.filter(([, name, meal]) => !existing.has(meal + ":" + ingredientKey(name)));
+  if (!candidates.length) return false;
+  const results = await db.batch(candidates.map(([key, name, meal, ingredients]) => db.prepare(
+    "INSERT INTO dishes (id, account_id, name, meal, ingredients) SELECT ?, ?, ?, ?, ? " +
+    "WHERE (SELECT COUNT(*) FROM dishes WHERE account_id = ?) < ? " +
+    "AND NOT EXISTS (SELECT 1 FROM dishes WHERE account_id = ? AND meal = ? AND name = ?) " +
+    "ON CONFLICT(id) DO NOTHING",
+  ).bind("example:" + accountId + ":" + key, accountId, name, meal, JSON.stringify(ingredients),
+    accountId, dishLimit, accountId, meal, name)));
+  return results.some(result => result.meta.changes > 0);
 }
 
 async function setMeal(db, id, fields) {
