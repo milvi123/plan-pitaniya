@@ -1,0 +1,1 @@
+{"name":"plan-pitaniya","private":true,"type":"module","scripts":{"build":"node build.mjs","start":"node dev.mjs"},"engines":{"node":">=24"}}
